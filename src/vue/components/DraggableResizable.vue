@@ -190,6 +190,15 @@ const onPointerDown = (event: PointerEvent) => {
   if (onPress(event)) startDrag(event)
 }
 
+// A native drag of the content would fight a pointer gesture and cancel its pointer. A resize
+// needs this too: the browser picks the drag source at the press point once the pointer moves, and
+// a growing element puts its content there. Otherwise (flow layout, `draggable: false`) the
+// content's native drag-and-drop is left to the page, e.g. an editor that moves an image by its
+// `dragstart` / `drop`.
+const onDragStart = (event: DragEvent) => {
+  if (effectiveDraggable.value || gesture.value) event.preventDefault()
+}
+
 const { onKeydown, onKeyup, onBlur } = useKeyboard({
   enabled: () => keyboardEnabled.value,
   active: () => active.value,
@@ -294,7 +303,7 @@ const handleClasses = (handle: PhysicalResizeHandle) => [
     v-bind="keyboardAttrs"
     @click="onClick"
     @pointerdown="onPointerDown"
-    @dragstart.prevent
+    @dragstart="onDragStart"
     @focus="onFocus"
     @blur="onBlur"
     @keydown="onKeydown"

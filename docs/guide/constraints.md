@@ -29,6 +29,22 @@ box, and it follows the parent resizing. `parent` is ignored with `layout="flow"
 
 Values are not rounded: with `lockAspectRatio` or zoomed pointers, they can be fractional.
 
+## Native drag-and-drop
+
+While the element can be dragged, it cancels the `dragstart` of its content, so dragging an image
+or a link inside it moves the element instead of starting a native drag. It does so during a
+resize as well, which a native drag would cut short. In [flow layout](/guide/flow-layout) and with
+`:draggable="false"` the element never moves itself, and outside a resize the content's native
+drag-and-drop is left alone: an editor that moves an image by its `dragstart` / `drop` keeps
+working while the image is framed. To cancel it there as well, listen on the element (the listener
+falls through to its root):
+
+```vue
+<DraggableResizable layout="flow" @dragstart.prevent>
+  <img :src="src" alt="" />
+</DraggableResizable>
+```
+
 ## Handles
 
 Handle names combine a row (`t`op, `m`iddle, `b`ottom) with a column (`l`eft, `m`iddle,

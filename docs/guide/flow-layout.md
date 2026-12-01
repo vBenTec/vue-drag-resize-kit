@@ -23,6 +23,9 @@ In flow layout:
   and the element extends per its flow position (in absolute layout they move the element to keep
   the opposite edge in place). All eight handles stay usable; `tr` cannot displace the element
   upwards.
+- Native drag-and-drop of the content is not cancelled outside a resize, so an editor can still
+  move the framed image by its `dragstart` / `drop`. See
+  [Native drag-and-drop](/guide/constraints#native-drag-and-drop).
 - `parent` is ignored — its measured element is the immediate wrapper, which usually tracks the
   content itself. Use [`boundary`](./boundary) to cap the size.
 - Give the slotted image `display: block; width: 100%; height: 100%` so it always fills the
