@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
+## 1.4.0 — 2026-12-01
+
+One behaviour change: in flow layout or with `:draggable="false"`, native drag-and-drop of
+images and links inside the element is no longer blocked (see Changed).
+
 ### Changed
 
 - **Native drag-and-drop of the content in flow layout.** The element now cancels the
