@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
+### Changed
+
+- **Native drag-and-drop of the content in flow layout.** The element now cancels the
+  `dragstart` of its content only while it can be dragged itself or a resize is in progress. With
+  `layout="flow"` or `:draggable="false"` a natively draggable image or link inside it can be
+  dragged again, so an editor that moves an image by its `dragstart` / `drop` (ProseMirror,
+  tiptap) keeps working while the image is framed. Before, the element cancelled it
+  unconditionally. To keep cancelling it, add `@dragstart.prevent` to the element (it falls
+  through to the root). See
+  [Native drag-and-drop](https://vbentec.github.io/vue-drag-resize-kit/guide/constraints#native-drag-and-drop).
+
 ## 1.3.1 — 2026-11-21
 
 ### Fixed

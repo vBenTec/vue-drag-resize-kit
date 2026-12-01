@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { h, nextTick, reactive } from 'vue'
 
 import type { Rect } from '../../core/types'
 import { handleOf, pointer, rectOf } from '../../test-utils'
 import {
+  centreOf,
   dragFromCentre,
   mountControlledImage,
   mountInto,
@@ -192,6 +194,70 @@ describe('flow layout in an editor column', () => {
     await dragFromCentre(handleOf(root, 'br'), [[1, 0]])
     expect(state.w).toBeCloseTo(contentWidth(), 3)
   })
+})
+
+/**
+ * A frame around a natively draggable image, before a paragraph that accepts drops, like an
+ * editor that moves an image by its `dragstart` / `drop`. Returns the drop count.
+ */
+const dropImageOnParagraph = async (props: Record<string, unknown>) => {
+  const host = document.createElement('div')
+  host.style.cssText = 'position: relative; width: 400px; height: 200px;'
+  const target = document.createElement('p')
+  target.textContent = 'Drop here.'
+  document.body.append(host, target)
+
+  let drops = 0
+  target.addEventListener('dragover', (event) => event.preventDefault())
+  target.addEventListener('drop', (event) => {
+    event.preventDefault()
+    drops++
+  })
+
+  const models = reactive({ w: 100, h: 75, active: true })
+  await mountControlledImage(host, models, [100, 75], props, { draggable: true })
+  await userEvent.dragAndDrop(rootOf(host).querySelector('img')!, target)
+  return drops
+}
+
+describe('native drag-and-drop of the content', () => {
+  it('lets the content be dragged natively in flow layout', async () => {
+    expect(await dropImageOnParagraph({ layout: 'flow' })).toBe(1)
+  })
+
+  it('lets the content be dragged natively when the element is not draggable', async () => {
+    expect(await dropImageOnParagraph({ layout: 'absolute', draggable: false })).toBe(1)
+  })
+
+  it('blocks a native drag of the content while the element drags itself', async () => {
+    expect(await dropImageOnParagraph({ layout: 'absolute' })).toBe(0)
+  })
+
+  // The browser picks the drag source at the press point once the pointer moves; the growing
+  // element puts the image there, which must not start a native drag that cancels the resize.
+  it.each([{ layout: 'flow' }, { layout: 'absolute', draggable: false }])(
+    'blocks a native drag of the content during a resize (%o)',
+    async (props) => {
+      const host = document.createElement('div')
+      host.style.cssText = 'position: relative; width: 400px; height: 300px;'
+      document.body.appendChild(host)
+      const models = reactive({ w: 100, h: 75, active: true })
+      await mountControlledImage(host, models, [100, 75], props, { draggable: true })
+
+      const cancels = vi.fn()
+      document.addEventListener('pointercancel', cancels)
+      const from = centreOf(handleOf(rootOf(host), 'br'))
+      const origin = host.getBoundingClientRect()
+      await userEvent.dragAndDrop(handleOf(rootOf(host), 'br'), host, {
+        targetPosition: { x: from.x - origin.left + 60, y: from.y - origin.top + 45 },
+        steps: 10,
+      })
+      document.removeEventListener('pointercancel', cancels)
+
+      expect(cancels).not.toHaveBeenCalled()
+      expect(models.w).toBeCloseTo(160, 0)
+    },
+  )
 })
 
 describe('natural size measurement', () => {

@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { h, nextTick } from 'vue'
 
 import { ALL_HANDLES, CORNER_HANDLES } from '../../core/handles/handles'
 import type { ResizeHandle } from '../../core/types'
@@ -229,6 +229,50 @@ describe('dragging', () => {
     await nextTick()
 
     expect(wrapper.emitted('update:x')?.at(-1)).toEqual([150])
+  })
+})
+
+// A cancelable `dragstart` from the slot content, bubbling to the root like the browser's.
+const nativeDragStart = (wrapper: ReturnType<typeof mountElement>) => {
+  const event = new Event('dragstart', { bubbles: true, cancelable: true })
+  wrapper.get('img').element.dispatchEvent(event)
+  return event
+}
+
+const mountWithImage = (props: ElementProps = {}) =>
+  mountElement(props, '', { default: () => h('img', { draggable: true }) })
+
+describe('native drag', () => {
+  it('cancels it in the content while the element drags itself', () => {
+    const wrapper = mountWithImage()
+    expect(nativeDragStart(wrapper).defaultPrevented).toBe(true)
+  })
+
+  it('lets it through when the element does not drag itself, and reacts to the props', async () => {
+    const wrapper = mountWithImage({ draggable: false })
+    expect(nativeDragStart(wrapper).defaultPrevented).toBe(false)
+
+    await wrapper.setProps({ draggable: true })
+    expect(nativeDragStart(wrapper).defaultPrevented).toBe(true)
+
+    await wrapper.setProps({ layout: 'flow' })
+    expect(nativeDragStart(wrapper).defaultPrevented).toBe(false)
+  })
+
+  it('lets it through in flow layout while the element is active', () => {
+    const wrapper = mountWithImage({ layout: 'flow', active: true })
+    expect(nativeDragStart(wrapper).defaultPrevented).toBe(false)
+  })
+
+  it('cancels it during a resize, also in flow layout', async () => {
+    const wrapper = mountWithImage({ layout: 'flow', active: true })
+    pointer(handle(wrapper, 'br'), 'pointerdown', 0, 0)
+    await nextTick()
+    expect(nativeDragStart(wrapper).defaultPrevented).toBe(true)
+
+    pointer(document, 'pointerup', 0, 0)
+    await nextTick()
+    expect(nativeDragStart(wrapper).defaultPrevented).toBe(false)
   })
 })
 
