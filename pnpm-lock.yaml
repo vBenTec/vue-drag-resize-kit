@@ -246,10 +246,10 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(vite@8.4.1(@types/node@24.19.4)(yaml@2.9.1))
       vue:
-        specifier: ^3.5.46
+        specifier: ^3.5.47
         version: 3.5.47(typescript@6.0.3)
       vue-tsc:
-        specifier: ^3.3.14
+        specifier: ^3.4.0
         version: 3.4.0(typescript@6.0.3)
 
 packages:
